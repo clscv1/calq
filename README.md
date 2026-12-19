@@ -2,9 +2,11 @@
 
 Sixty-second 1v1 mental math duels against players from other countries.
 
-Find a match, race through addition, subtraction, multiplication, and division, and climb a world board. If someone else is searching the same mode at the same time, you play them live. Otherwise you are matched with a rated player from another country.
+Find a match, race through addition, subtraction, multiplication, and division, and climb a world board. You are matched with a rated player from another country.
 
-## Play
+GitHub Pages: **https://clscv1.github.io/calq/**
+
+## Play locally
 
 ```bash
 npm install
@@ -17,4 +19,4 @@ Type answers with the on-screen pad or your keyboard. Wrong answers cost half a 
 
 ## Stack
 
-Next.js, TypeScript, Tailwind CSS, and shadcn/ui. Matchmaking and scoring run on the server so answers never leave the arena.
+Next.js (static export), TypeScript, Tailwind CSS, and shadcn/ui. The arena runs in the browser so it can be hosted on GitHub Pages.

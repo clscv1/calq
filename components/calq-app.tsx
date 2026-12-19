@@ -15,18 +15,21 @@ import {
   todayKey,
   type Profile,
 } from "@/lib/profile";
-import type { BoardRow, DuelView, FeedItem, Mode } from "@/lib/types";
+import type { BoardRow, DuelView, Mode } from "@/lib/types";
+import {
+  checkSearch,
+  leaveDuel as forfeitMatch,
+  loadArena,
+  loadDuel,
+  sendDuelAnswer,
+  startSearch,
+  stopSearch,
+  type Arena,
+} from "@/lib/client-game";
 import { cn } from "@/lib/utils";
 
 type Tab = "play" | "board" | "you";
 type Phase = "home" | "searching" | "duel";
-type Arena = {
-  online: number;
-  countriesLive: string[];
-  feed: FeedItem[];
-  board: BoardRow[];
-  youRank: number | null;
-};
 
 const MODES: { id: Mode; title: string; blurb: string }[] = [
   { id: "lightning", title: "Lightning", blurb: "Small sums. Pure speed." },
@@ -119,27 +122,12 @@ export function CalqApp() {
 
   useEffect(() => {
     if (!profile?.name) return;
-    let cancelled = false;
-    const run = () => {
-      const query = new URLSearchParams({
-        name: profile.name,
-        country: profile.countryCode,
-        rating: String(profile.rating),
-        streak: String(profile.streak),
-      });
-      fetch(`/api/arena?${query}`)
-        .then(async (res) => {
-          if (!res.ok || cancelled) return;
-          const data = (await res.json()) as Arena;
-          if (!cancelled) setArena(data);
-        })
-        .catch(() => undefined);
-    };
-    run();
-    const id = setInterval(run, 4000);
+    const run = () => setArena(loadArena(profile));
+    const timeout = window.setTimeout(run, 0);
+    const id = window.setInterval(run, 4000);
     return () => {
-      cancelled = true;
-      clearInterval(id);
+      window.clearTimeout(timeout);
+      window.clearInterval(id);
     };
   }, [profile]);
 
@@ -155,17 +143,13 @@ export function CalqApp() {
 
   useEffect(() => {
     if (phase === "home") return;
-    let cancelled = false;
-    const tick = async () => {
+    const tick = () => {
       const token = tokenRef.current;
       if (phase === "searching") {
-        const res = await fetch(`/api/queue?token=${token}`);
-        if (!res.ok || cancelled) return;
-        const data = (await res.json()) as { status: string; duelId?: string };
+        const data = checkSearch(token);
         if (data.status === "matched" && data.duelId) {
-          const duelRes = await fetch(`/api/duel/${data.duelId}?token=${token}`);
-          if (!duelRes.ok || cancelled) return;
-          const view = (await duelRes.json()) as DuelView;
+          const view = loadDuel(data.duelId, token);
+          if (!view) return;
           setFetchedAt(Date.now());
           setDuel(view);
           setPhase("duel");
@@ -175,18 +159,17 @@ export function CalqApp() {
       }
       const current = duelRef.current;
       if (!current) return;
-      const res = await fetch(`/api/duel/${current.id}?token=${token}`);
-      if (!res.ok || cancelled) return;
-      const view = (await res.json()) as DuelView;
+      const view = loadDuel(current.id, token);
+      if (!view) return;
       setFetchedAt(Date.now());
       setDuel(view);
       if (view.result) recordResult(view);
     };
-    tick().catch(() => undefined);
-    const id = setInterval(() => tick().catch(() => undefined), 280);
+    const timeout = window.setTimeout(tick, 0);
+    const id = window.setInterval(tick, 280);
     return () => {
-      cancelled = true;
-      clearInterval(id);
+      window.clearTimeout(timeout);
+      window.clearInterval(id);
     };
   }, [phase, recordResult]);
 
@@ -199,25 +182,23 @@ export function CalqApp() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/queue", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          token: tokenRef.current,
-          name: profile.name,
-          countryCode: profile.countryCode,
-          rating: profile.rating,
-          mode,
-        }),
+      const data = startSearch({
+        token: tokenRef.current,
+        name: profile.name,
+        countryCode: profile.countryCode,
+        rating: profile.rating,
+        mode,
       });
-      const data = (await res.json()) as { status?: string; duelId?: string; error?: string };
-      if (!res.ok) {
-        setError(data.error ?? "Could not find a match.");
+      if ("error" in data) {
+        setError(data.error);
         return;
       }
       if (data.status === "matched" && data.duelId) {
-        const duelRes = await fetch(`/api/duel/${data.duelId}?token=${tokenRef.current}`);
-        const view = (await duelRes.json()) as DuelView;
+        const view = loadDuel(data.duelId, tokenRef.current);
+        if (!view) {
+          setError("Could not open the duel.");
+          return;
+        }
         setFetchedAt(Date.now());
         setDuel(view);
         setPhase("duel");
@@ -233,7 +214,7 @@ export function CalqApp() {
   };
 
   const cancelSearch = async () => {
-    await fetch(`/api/queue?token=${tokenRef.current}`, { method: "DELETE" });
+    stopSearch(tokenRef.current);
     setPhase("home");
   };
 
@@ -242,13 +223,8 @@ export function CalqApp() {
     if (!current || current.status !== "playing" || current.you.cooldownMs > 0) return;
     const sending = draftRef.current.trim();
     if (!sending) return;
-    const res = await fetch(`/api/duel/${current.id}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: tokenRef.current, answer: sending }),
-    });
-    if (!res.ok) return;
-    const data = (await res.json()) as { correct?: boolean; view: DuelView };
+    const data = sendDuelAnswer(current.id, tokenRef.current, sending);
+    if ("error" in data || !data.view) return;
     setFetchedAt(Date.now());
     setDuel(data.view);
     if (data.view.result) recordResult(data.view);
@@ -295,11 +271,7 @@ export function CalqApp() {
 
   const leaveDuel = async () => {
     if (duel && duel.status !== "finished") {
-      await fetch(`/api/duel/${duel.id}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: tokenRef.current, forfeit: true }),
-      });
+      forfeitMatch(duel.id, tokenRef.current);
     }
     setDuel(null);
     setPhase("home");
