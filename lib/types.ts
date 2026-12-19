@@ -20,6 +20,7 @@ export type PublicQuestion = {
   left: number;
   right: number;
   op: Op;
+  digits: number;
 };
 
 export type DuelView = {

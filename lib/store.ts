@@ -155,6 +155,7 @@ function viewFor(game: Game, token: string): DuelView | null {
             left: question.left,
             right: question.right,
             op: question.op,
+            digits: String(Math.abs(question.answer)).length,
           }
         : null,
     result,

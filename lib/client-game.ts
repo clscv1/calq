@@ -49,11 +49,11 @@ export function startSearch(input: {
   mode: Mode;
 }) {
   const token = sanitizeToken(input.token);
-  const name = sanitizeName(input.name);
+  const name = sanitizeName(input.name) ?? "You";
   const country = sanitizeCountry(input.countryCode);
   const mode = sanitizeMode(input.mode);
-  if (!token || !name || !country || !mode) {
-    return { error: "Check your name, country, and mode." as const };
+  if (!token || !country || !mode) {
+    return { error: "Check your country and mode." as const };
   }
   return joinQueue({
     token,

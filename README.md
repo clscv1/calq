@@ -13,9 +13,9 @@ npm install
 npm run dev
 ```
 
-Open the URL printed in the terminal. Pick a name and country, choose Lightning, Mixed, or Expert, then tap **Find a duel**.
+Open the URL printed in the terminal. Pick a country, choose Lightning, Mixed, or Expert, then tap **Find a duel**.
 
-Type answers with the on-screen pad or your keyboard. Wrong answers cost half a second. Most solved in 60 seconds wins, and your rating moves like chess Elo (starts at 1200).
+Type answers with the on-screen pad or your keyboard — they submit as soon as the digits are in. Wrong answers cost half a second. Most solved in 60 seconds wins, and your rating moves like chess Elo (starts at 1200).
 
 ## Stack
 

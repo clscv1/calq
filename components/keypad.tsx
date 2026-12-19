@@ -4,11 +4,9 @@ const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "0", "del"] as c
 
 export function Keypad({
   onKey,
-  onSubmit,
   disabled,
 }: {
   onKey: (key: string) => void;
-  onSubmit: () => void;
   disabled?: boolean;
 }) {
   return (
@@ -33,17 +31,6 @@ export function Keypad({
           )}
         </button>
       ))}
-      <button
-        type="button"
-        disabled={disabled}
-        onPointerDown={(event) => {
-          event.preventDefault();
-          onSubmit();
-        }}
-        className="col-span-3 flex h-14 items-center justify-center rounded-2xl bg-lime-300 text-base font-bold tracking-wide text-zinc-950 active:scale-[0.99] disabled:opacity-40"
-      >
-        Send
-      </button>
     </div>
   );
 }

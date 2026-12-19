@@ -13,8 +13,11 @@ export type MatchRecord = {
   at: number;
 };
 
+export const PLAYER_LABEL = "You";
+
 export type Profile = {
   name: string;
+  joined: boolean;
   countryCode: string;
   rating: number;
   streak: number;
@@ -31,7 +34,8 @@ const KEY = "calq.profile.v1";
 
 export function emptyProfile(): Profile {
   return {
-    name: "",
+    name: PLAYER_LABEL,
+    joined: false,
     countryCode: guessCountryCode(),
     rating: START_RATING,
     streak: 0,
@@ -52,9 +56,12 @@ export function loadProfile(): Profile {
     const raw = localStorage.getItem(KEY);
     if (!raw) return base;
     const parsed = JSON.parse(raw) as Partial<Profile>;
+    const hadName = typeof parsed.name === "string" && parsed.name.trim().length >= 2;
     return {
       ...base,
       ...parsed,
+      name: PLAYER_LABEL,
+      joined: parsed.joined === true || hadName,
       history: Array.isArray(parsed.history) ? parsed.history.slice(0, 20) : [],
     };
   } catch {

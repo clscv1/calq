@@ -10,6 +10,7 @@ import { COUNTRIES, COUNTRY_BY_CODE } from "@/lib/countries";
 import { rankFor, START_RATING } from "@/lib/elo";
 import {
   loadProfile,
+  PLAYER_LABEL,
   saveProfile,
   sessionToken,
   todayKey,
@@ -55,10 +56,12 @@ export function CalqApp() {
   const profileRef = useRef<Profile | null>(null);
   const appliedMatch = useRef<string | null>(null);
   const draftRef = useRef("");
+  const missLockRef = useRef(false);
 
   const persist = useCallback((next: Profile) => {
-    setProfile(next);
-    saveProfile(next);
+    const saved = { ...next, name: PLAYER_LABEL };
+    setProfile(saved);
+    saveProfile(saved);
   }, []);
   const persistRef = useRef(persist);
 
@@ -121,7 +124,7 @@ export function CalqApp() {
   }, [profile]);
 
   useEffect(() => {
-    if (!profile?.name) return;
+    if (!profile?.joined) return;
     const run = () => setArena(loadArena(profile));
     const timeout = window.setTimeout(run, 0);
     const id = window.setInterval(run, 4000);
@@ -184,7 +187,7 @@ export function CalqApp() {
     try {
       const data = startSearch({
         token: tokenRef.current,
-        name: profile.name,
+        name: PLAYER_LABEL,
         countryCode: profile.countryCode,
         rating: profile.rating,
         mode,
@@ -218,24 +221,30 @@ export function CalqApp() {
     setPhase("home");
   };
 
-  const sendAnswer = useCallback(async () => {
+  const sendAnswer = useCallback((raw?: string) => {
     const current = duelRef.current;
     if (!current || current.status !== "playing" || current.you.cooldownMs > 0) return;
-    const sending = draftRef.current.trim();
-    if (!sending) return;
+    const sending = (raw ?? draftRef.current).trim();
+    if (!sending || sending === "-") return;
     const data = sendDuelAnswer(current.id, tokenRef.current, sending);
     if ("error" in data || !data.view) return;
     setFetchedAt(Date.now());
     setDuel(data.view);
     if (data.view.result) recordResult(data.view);
     if (data.correct) {
+      missLockRef.current = false;
+      draftRef.current = "";
       setDraft("");
       setFlash("ok");
       setTimeout(() => setFlash(null), 180);
     } else {
+      missLockRef.current = true;
+      draftRef.current = sending;
       setDraft(sending);
       setFlash("bad");
       setTimeout(() => {
+        missLockRef.current = false;
+        draftRef.current = "";
         setDraft("");
         setFlash(null);
       }, 420);
@@ -243,15 +252,17 @@ export function CalqApp() {
   }, [recordResult]);
 
   const onKey = (key: string) => {
-    if (key === "back") {
-      setDraft((d) => d.slice(0, -1));
-      return;
-    }
-    if (key === "-") {
-      setDraft((d) => (d.startsWith("-") ? d.slice(1) : `-${d}`));
-      return;
-    }
-    setDraft((d) => (d + key).replace(/(?!^)-/g, "").slice(0, 8));
+    const current = duelRef.current;
+    if (!current || current.status !== "playing" || missLockRef.current) return;
+    let next = draftRef.current;
+    if (key === "back") next = next.slice(0, -1);
+    else if (key === "-") next = next.startsWith("-") ? next.slice(1) : `-${next}`;
+    else next = (next + key).replace(/(?!^)-/g, "").slice(0, 8);
+    draftRef.current = next;
+    setDraft(next);
+    const body = next.startsWith("-") ? next.slice(1) : next;
+    const digits = current.question?.digits;
+    if (key !== "back" && digits && body.length >= digits) sendAnswer(next);
   };
 
   useEffect(() => {
@@ -260,10 +271,6 @@ export function CalqApp() {
       if (event.key >= "0" && event.key <= "9") onKey(event.key);
       else if (event.key === "-") onKey("-");
       else if (event.key === "Backspace") onKey("back");
-      else if (event.key === "Enter") {
-        event.preventDefault();
-        sendAnswer();
-      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -286,7 +293,7 @@ export function CalqApp() {
     );
   }
 
-  if (!profile.name) {
+  if (!profile.joined) {
     return <Onboarding profile={profile} onSave={persist} />;
   }
 
@@ -303,7 +310,6 @@ export function CalqApp() {
         draft={draft}
         flash={flash}
         onKey={onKey}
-        onSubmit={sendAnswer}
         onLeave={leaveDuel}
         onRematch={() => {
           setDuel(null);
@@ -341,7 +347,7 @@ export function CalqApp() {
             <div className="flex items-center gap-3">
               <Flag code={profile.countryCode} className="text-3xl" />
               <div className="min-w-0">
-                <p className="truncate text-lg font-semibold">{profile.name}</p>
+                <p className="truncate text-lg font-semibold">{PLAYER_LABEL}</p>
                 <p className="text-sm text-zinc-400">
                   {country?.name} · <span style={{ color: rank.color }}>{rank.name}</span>
                 </p>
@@ -428,7 +434,7 @@ export function CalqApp() {
       {tab === "board" && (
         <BoardTab board={arena?.board ?? []} you={profile} youRank={arena?.youRank ?? null} />
       )}
-      {tab === "you" && <YouTab profile={profile} onSave={persist} />}
+      {tab === "you" && <YouTab profile={profile} />}
 
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-white/8 bg-zinc-950/90 backdrop-blur-md">
         <div className="mx-auto grid max-w-md grid-cols-3 px-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2">
@@ -465,7 +471,6 @@ function Onboarding({
   profile: Profile;
   onSave: (profile: Profile) => void;
 }) {
-  const [name, setName] = useState("");
   const [country, setCountry] = useState(profile.countryCode);
   const [query, setQuery] = useState("");
   const filtered = useMemo(() => {
@@ -487,20 +492,10 @@ function Onboarding({
         Sixty-second 1v1 duels against strangers from other countries. Speed counts. So does nerve.
       </p>
       <label className="mt-8 text-xs font-medium uppercase tracking-[0.18em] text-zinc-500">
-        What should opponents see?
-      </label>
-      <Input
-        autoFocus
-        value={name}
-        maxLength={16}
-        placeholder="Your name"
-        onChange={(e) => setName(e.target.value)}
-        className="mt-2 h-12 rounded-2xl border-white/10 bg-white/5 text-base"
-      />
-      <label className="mt-6 text-xs font-medium uppercase tracking-[0.18em] text-zinc-500">
         Playing from
       </label>
       <Input
+        autoFocus
         value={query}
         placeholder="Search country"
         onChange={(e) => setQuery(e.target.value)}
@@ -526,11 +521,11 @@ function Onboarding({
       <Button
         size="lg"
         className="mt-6 h-12 rounded-2xl bg-lime-300 font-bold text-zinc-950 hover:bg-lime-200"
-        disabled={name.trim().length < 2}
         onClick={() =>
           onSave({
             ...profile,
-            name: name.trim().slice(0, 16),
+            name: PLAYER_LABEL,
+            joined: true,
             countryCode: country,
             rating: profile.rating || START_RATING,
           })
@@ -601,7 +596,6 @@ function DuelScreen({
   draft,
   flash,
   onKey,
-  onSubmit,
   onLeave,
   onRematch,
 }: {
@@ -611,7 +605,6 @@ function DuelScreen({
   draft: string;
   flash: "ok" | "bad" | null;
   onKey: (key: string) => void;
-  onSubmit: () => void;
   onLeave: () => void;
   onRematch: () => void;
 }) {
@@ -730,11 +723,7 @@ function DuelScreen({
         )}
       </div>
 
-      <Keypad
-        onKey={onKey}
-        onSubmit={onSubmit}
-        disabled={duel.status !== "playing"}
-      />
+      <Keypad onKey={onKey} disabled={duel.status !== "playing"} />
       <button type="button" onClick={onLeave} className="mt-3 text-center text-xs text-zinc-500">
         Leave duel
       </button>
@@ -842,8 +831,8 @@ function BoardTab({
           <span className="w-6 font-mono text-sm text-zinc-500">{youRank}</span>
           <Flag code={you.countryCode} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{you.name}</p>
-            <p className="text-[11px] text-zinc-500">You · keep winning to break the top 20</p>
+            <p className="truncate text-sm font-medium">{PLAYER_LABEL}</p>
+            <p className="text-[11px] text-zinc-500">Keep winning to break the top 20</p>
           </div>
           <span className="font-mono text-sm">{you.rating}</span>
         </div>
@@ -852,16 +841,9 @@ function BoardTab({
   );
 }
 
-function YouTab({
-  profile,
-  onSave,
-}: {
-  profile: Profile;
-  onSave: (profile: Profile) => void;
-}) {
+function YouTab({ profile }: { profile: Profile }) {
   const rank = rankFor(profile.rating);
   const played = profile.wins + profile.losses + profile.draws;
-  const [name, setName] = useState(profile.name);
   const country = COUNTRY_BY_CODE.get(profile.countryCode);
 
   return (
@@ -870,7 +852,7 @@ function YouTab({
         <div className="flex items-center gap-3">
           <Flag code={profile.countryCode} className="text-4xl" />
           <div>
-            <p className="text-xl font-semibold">{profile.name}</p>
+            <p className="text-xl font-semibold">{PLAYER_LABEL}</p>
             <p className="text-sm text-zinc-400">
               {country?.name} · <span style={{ color: rank.color }}>{rank.name}</span>
             </p>
@@ -884,23 +866,6 @@ function YouTab({
         <p className="mt-3 text-center text-xs text-zinc-500">
           {played} duels · {profile.solved} solved · best streak {profile.bestStreak}d
         </p>
-      </div>
-      <div>
-        <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-zinc-500">Name</p>
-        <div className="flex gap-2">
-          <Input
-            value={name}
-            maxLength={16}
-            onChange={(e) => setName(e.target.value)}
-            className="h-11 rounded-2xl border-white/10 bg-white/5"
-          />
-          <Button
-            onClick={() => name.trim().length >= 2 && onSave({ ...profile, name: name.trim() })}
-            className="h-11 rounded-2xl bg-lime-300 font-semibold text-zinc-950 hover:bg-lime-200"
-          >
-            Save
-          </Button>
-        </div>
       </div>
       <div>
         <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-zinc-500">Recent duels</p>
