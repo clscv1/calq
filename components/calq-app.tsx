@@ -415,14 +415,17 @@ export function CalqApp() {
             <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-zinc-500">Just played</p>
             <div className="space-y-2">
               {(arena?.feed ?? []).slice(0, 5).map((item) => (
-                <p key={item.id} className="text-sm text-zinc-300">
-                  <Flag code={item.winnerCountry} className="mr-1 text-base" />
-                  <span className="font-medium text-white">{item.winnerName}</span>
-                  <span className="text-zinc-500"> beat </span>
-                  <Flag code={item.loserCountry} className="mr-1 text-base" />
-                  {item.loserName}
-                  <span className="ml-1 font-mono text-xs text-zinc-500">
+                <p key={item.id} className="flex flex-wrap items-center gap-x-2 text-sm text-zinc-300">
+                  <span>
+                    <Flag code={item.winnerCountry} className="mr-1 text-base" />
+                    {COUNTRY_BY_CODE.get(item.winnerCountry)?.name ?? item.winnerCountry}
+                  </span>
+                  <span className="font-mono text-xs text-zinc-500">
                     {item.winnerScore}–{item.loserScore}
+                  </span>
+                  <span>
+                    <Flag code={item.loserCountry} className="mr-1 text-base" />
+                    {COUNTRY_BY_CODE.get(item.loserCountry)?.name ?? item.loserCountry}
                   </span>
                 </p>
               ))}
