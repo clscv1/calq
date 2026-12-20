@@ -1,4 +1,3 @@
-import { START_RATING } from "@/lib/elo";
 import { guessCountryCode } from "@/lib/countries";
 import type { Mode, Outcome } from "@/lib/types";
 
@@ -8,7 +7,6 @@ export type MatchRecord = {
   outcome: Outcome;
   you: number;
   them: number;
-  delta: number;
   mode: Mode;
   at: number;
 };
@@ -19,7 +17,6 @@ export type Profile = {
   name: string;
   joined: boolean;
   countryCode: string;
-  rating: number;
   streak: number;
   bestStreak: number;
   lastPlayDay: string;
@@ -37,7 +34,6 @@ export function emptyProfile(): Profile {
     name: PLAYER_LABEL,
     joined: false,
     countryCode: guessCountryCode(),
-    rating: START_RATING,
     streak: 0,
     bestStreak: 0,
     lastPlayDay: "",
@@ -62,7 +58,17 @@ export function loadProfile(): Profile {
       ...parsed,
       name: PLAYER_LABEL,
       joined: parsed.joined === true || hadName,
-      history: Array.isArray(parsed.history) ? parsed.history.slice(0, 20) : [],
+      history: Array.isArray(parsed.history)
+        ? parsed.history.slice(0, 20).map((match) => ({
+            opponent: match.opponent,
+            countryCode: match.countryCode,
+            outcome: match.outcome,
+            you: match.you,
+            them: match.them,
+            mode: match.mode,
+            at: match.at,
+          }))
+        : [],
     };
   } catch {
     return base;

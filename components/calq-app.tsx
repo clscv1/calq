@@ -1,13 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Flame, Globe2, Swords, Trophy, UserRound } from "lucide-react";
+import { Flame, Globe2, Swords, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Flag } from "@/components/flag";
 import { Keypad } from "@/components/keypad";
 import { COUNTRIES, COUNTRY_BY_CODE } from "@/lib/countries";
-import { rankFor, START_RATING } from "@/lib/elo";
 import {
   loadProfile,
   PLAYER_LABEL,
@@ -16,7 +15,7 @@ import {
   todayKey,
   type Profile,
 } from "@/lib/profile";
-import type { BoardRow, DuelView, Mode } from "@/lib/types";
+import type { DuelView, Mode } from "@/lib/types";
 import {
   checkSearch,
   leaveDuel as forfeitMatch,
@@ -29,7 +28,7 @@ import {
 } from "@/lib/client-game";
 import { cn } from "@/lib/utils";
 
-type Tab = "play" | "board" | "you";
+type Tab = "play" | "you";
 type Phase = "home" | "searching" | "duel";
 
 const MODES: { id: Mode; title: string; blurb: string }[] = [
@@ -82,7 +81,6 @@ export function CalqApp() {
     const outcome = view.result.outcome;
     persistRef.current({
       ...current,
-      rating: view.result.yourRating,
       streak,
       bestStreak: Math.max(current.bestStreak, streak),
       lastPlayDay: day,
@@ -97,7 +95,6 @@ export function CalqApp() {
           outcome,
           you: view.result.yourScore,
           them: view.result.opponentScore,
-          delta: view.result.ratingDelta,
           mode: view.mode,
           at: Date.now(),
         },
@@ -189,7 +186,6 @@ export function CalqApp() {
         token: tokenRef.current,
         name: PLAYER_LABEL,
         countryCode: profile.countryCode,
-        rating: profile.rating,
         mode,
       });
       if ("error" in data) {
@@ -320,25 +316,18 @@ export function CalqApp() {
     );
   }
 
-  const rank = rankFor(profile.rating);
   const country = COUNTRY_BY_CODE.get(profile.countryCode);
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col px-4 pb-[5.5rem] pt-5">
-      <header className="mb-5 flex items-start justify-between gap-3">
-        <div>
-          <p className="font-heading text-2xl font-black tracking-tight text-lime-300">Calq</p>
-          <p className="mt-1 flex items-center gap-2 text-xs text-zinc-400">
-            <span className="inline-flex size-1.5 rounded-full bg-lime-300 shadow-[0_0_10px_#bef264]" />
-            {arena ? `${arena.online.toLocaleString()} online` : "Connecting"}
-            <span className="text-zinc-600">·</span>
-            36 countries
-          </p>
-        </div>
-        <div className="rounded-2xl border border-white/8 bg-white/4 px-3 py-2 text-right">
-          <p className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Rating</p>
-          <p className="font-mono text-lg font-semibold text-white">{profile.rating}</p>
-        </div>
+      <header className="mb-5">
+        <p className="font-heading text-2xl font-black tracking-tight text-lime-300">Calq</p>
+        <p className="mt-1 flex items-center gap-2 text-xs text-zinc-400">
+          <span className="inline-flex size-1.5 rounded-full bg-lime-300 shadow-[0_0_10px_#bef264]" />
+          {arena ? `${arena.online.toLocaleString()} online` : "Connecting"}
+          <span className="text-zinc-600">·</span>
+          36 countries
+        </p>
       </header>
 
       {tab === "play" && (
@@ -348,9 +337,7 @@ export function CalqApp() {
               <Flag code={profile.countryCode} className="text-3xl" />
               <div className="min-w-0">
                 <p className="truncate text-lg font-semibold">{PLAYER_LABEL}</p>
-                <p className="text-sm text-zinc-400">
-                  {country?.name} · <span style={{ color: rank.color }}>{rank.name}</span>
-                </p>
+                <p className="text-sm text-zinc-400">{country?.name}</p>
               </div>
               <div className="ml-auto flex items-center gap-1 rounded-full bg-orange-400/15 px-2.5 py-1 text-orange-300">
                 <Flame className="size-3.5" />
@@ -419,17 +406,13 @@ export function CalqApp() {
         </div>
       )}
 
-      {tab === "board" && (
-        <BoardTab board={arena?.board ?? []} you={profile} youRank={arena?.youRank ?? null} />
-      )}
       {tab === "you" && <YouTab profile={profile} />}
 
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-white/8 bg-zinc-950/90 backdrop-blur-md">
-        <div className="mx-auto grid max-w-md grid-cols-3 px-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2">
+        <div className="mx-auto grid max-w-md grid-cols-2 px-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2">
           {(
             [
               ["play", "Play", Swords],
-              ["board", "World", Globe2],
               ["you", "You", UserRound],
             ] as const
           ).map(([id, label, Icon]) => (
@@ -515,7 +498,6 @@ function Onboarding({
             name: PLAYER_LABEL,
             joined: true,
             countryCode: country,
-            rating: profile.rating || START_RATING,
           })
         }
       >
@@ -595,15 +577,7 @@ function DuelScreen({
             score={result.opponentScore}
           />
         </div>
-        <p className="mt-6 text-center font-mono text-lg">
-          <span className={result.ratingDelta >= 0 ? "text-lime-300" : "text-red-400"}>
-            {result.ratingDelta >= 0 ? "+" : ""}
-            {result.ratingDelta}
-          </span>
-          <span className="text-zinc-500"> · </span>
-          {result.yourRating} rating
-        </p>
-        <p className="mt-1 text-center text-sm text-zinc-500">
+        <p className="mt-6 text-center text-sm text-zinc-500">
           {Math.round(result.accuracy * 100)}% accurate · {duel.opponent.countryName}
         </p>
         <Button
@@ -699,9 +673,7 @@ function PlayerMini({
         <Flag code={player.countryCode} className="mr-1 text-base" />
         {player.name}
       </p>
-      <p className="text-[11px] text-zinc-500">
-        {player.city} · {player.rating}
-      </p>
+      <p className="text-[11px] text-zinc-500">{player.city}</p>
     </div>
   );
 }
@@ -742,62 +714,7 @@ function ResultCard({
   );
 }
 
-function BoardTab({
-  board,
-  you,
-  youRank,
-}: {
-  board: BoardRow[];
-  you: Profile;
-  youRank: number | null;
-}) {
-  const onBoard = board.some((row) => row.name === you.name && row.countryCode === you.countryCode);
-  return (
-    <section className="pb-4">
-      <div className="mb-4 flex items-center gap-2">
-        <Trophy className="size-4 text-lime-300" />
-        <h2 className="text-lg font-semibold">World board</h2>
-      </div>
-      <div className="space-y-1">
-        {board.map((row) => {
-          const mine = row.name === you.name && row.countryCode === you.countryCode;
-          return (
-            <div
-              key={`${row.rank}-${row.name}`}
-              className={cn(
-                "flex items-center gap-3 rounded-2xl px-3 py-2.5",
-                mine ? "bg-lime-300/12" : "bg-white/3"
-              )}
-            >
-              <span className="w-6 font-mono text-sm text-zinc-500">{row.rank}</span>
-              <Flag code={row.countryCode} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{row.name}</p>
-                <p className="text-[11px] text-zinc-500">{row.countryName}</p>
-              </div>
-              <span className="font-mono text-sm">{row.rating}</span>
-            </div>
-          );
-        })}
-        {board.length === 0 && <p className="text-sm text-zinc-500">Board is warming up…</p>}
-      </div>
-      {!onBoard && youRank && (
-        <div className="mt-3 flex items-center gap-3 rounded-2xl bg-lime-300/12 px-3 py-2.5">
-          <span className="w-6 font-mono text-sm text-zinc-500">{youRank}</span>
-          <Flag code={you.countryCode} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{PLAYER_LABEL}</p>
-            <p className="text-[11px] text-zinc-500">Keep winning to break the top 20</p>
-          </div>
-          <span className="font-mono text-sm">{you.rating}</span>
-        </div>
-      )}
-    </section>
-  );
-}
-
 function YouTab({ profile }: { profile: Profile }) {
-  const rank = rankFor(profile.rating);
   const played = profile.wins + profile.losses + profile.draws;
   const country = COUNTRY_BY_CODE.get(profile.countryCode);
 
@@ -808,18 +725,16 @@ function YouTab({ profile }: { profile: Profile }) {
           <Flag code={profile.countryCode} className="text-4xl" />
           <div>
             <p className="text-xl font-semibold">{PLAYER_LABEL}</p>
-            <p className="text-sm text-zinc-400">
-              {country?.name} · <span style={{ color: rank.color }}>{rank.name}</span>
-            </p>
+            <p className="text-sm text-zinc-400">{country?.name}</p>
           </div>
         </div>
         <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
-          <Stat label="Rating" value={String(profile.rating)} />
           <Stat label="Wins" value={String(profile.wins)} />
           <Stat label="Streak" value={`${profile.streak}d`} />
+          <Stat label="Solved" value={String(profile.solved)} />
         </dl>
         <p className="mt-3 text-center text-xs text-zinc-500">
-          {played} duels · {profile.solved} solved · best streak {profile.bestStreak}d
+          {played} duels · best streak {profile.bestStreak}d
         </p>
       </div>
       <div>
@@ -837,10 +752,6 @@ function YouTab({ profile }: { profile: Profile }) {
               </div>
               <span className="font-mono text-sm">
                 {match.you}–{match.them}
-              </span>
-              <span className={cn("w-10 text-right font-mono text-xs", match.delta >= 0 ? "text-lime-300" : "text-red-400")}>
-                {match.delta >= 0 ? "+" : ""}
-                {match.delta}
               </span>
             </div>
           ))}

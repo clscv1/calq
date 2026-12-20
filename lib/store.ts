@@ -1,5 +1,4 @@
 import { COUNTRY_BY_CODE } from "@/lib/countries";
-import { applyElo } from "@/lib/elo";
 import { makeQuestionBank, type InternalQuestion } from "@/lib/questions";
 import { botPace, estimatedOnline, pickOpponent, syntheticFeed } from "@/lib/roster";
 import type { DuelStatus, DuelView, FeedItem, Mode, PublicPlayer } from "@/lib/types";
@@ -20,7 +19,7 @@ type Side = {
   name: string;
   countryCode: string;
   city: string;
-  rating: number;
+  skill: number;
   isBot: boolean;
   score: number;
   wrongs: number;
@@ -30,8 +29,6 @@ type Side = {
   nextBotAt: number;
   lastSeen: number;
   lastAnswerAt: number;
-  ratingDelta: number;
-  newRating: number;
 };
 
 type Game = {
@@ -50,7 +47,6 @@ type QueueEntry = {
   token: string;
   name: string;
   countryCode: string;
-  rating: number;
   mode: Mode;
   queuedAt: number;
   botAt: number;
@@ -101,7 +97,6 @@ function publicPlayer(side: Side): PublicPlayer {
     countryCode: side.countryCode,
     countryName: meta.countryName,
     city: meta.city || side.city,
-    rating: side.rating,
   };
 }
 
@@ -121,9 +116,6 @@ function viewFor(game: Game, token: string): DuelView | null {
             : you.score > opponent.score
               ? "win"
               : "loss") as "win" | "loss" | "draw",
-          yourRating: you.newRating || you.rating,
-          ratingDelta: you.ratingDelta,
-          opponentRating: opponent.newRating || opponent.rating,
           yourScore: you.score,
           opponentScore: opponent.score,
           accuracy: you.attempts === 0 ? 0 : you.score / you.attempts,
@@ -166,19 +158,19 @@ function makeSide(input: {
   token: string;
   name: string;
   countryCode: string;
-  rating: number;
+  skill: number;
   isBot: boolean;
   at: number;
 }): Side {
   const meta = countryMeta(input.countryCode);
-  const pace = botPace(input.rating);
+  const pace = botPace(input.skill);
   return {
     id: id("p"),
     token: input.token,
     name: input.name,
     countryCode: input.countryCode,
     city: meta.city,
-    rating: input.rating,
+    skill: input.skill,
     isBot: input.isBot,
     score: 0,
     wrongs: 0,
@@ -188,8 +180,6 @@ function makeSide(input: {
     nextBotAt: input.at + COUNTDOWN_MS + pace.meanMs * (0.7 + Math.random() * 0.5),
     lastSeen: input.at,
     lastAnswerAt: 0,
-    ratingDelta: 0,
-    newRating: input.rating,
   };
 }
 
@@ -253,12 +243,6 @@ function finishGame(game: Game, reason: "time" | "forfeit", forfeitToken?: strin
     }
   }
   const [a, b] = game.sides;
-  const aScore: 0 | 0.5 | 1 = a.score === b.score ? 0.5 : a.score > b.score ? 1 : 0;
-  const elo = applyElo(a.rating, b.rating, aScore);
-  a.newRating = elo.a;
-  b.newRating = elo.b;
-  a.ratingDelta = elo.deltaA;
-  b.ratingDelta = elo.deltaB;
   const winner = a.score >= b.score ? a : b;
   const loser = winner === a ? b : a;
   store().feed.unshift({
@@ -277,7 +261,7 @@ function finishGame(game: Game, reason: "time" | "forfeit", forfeitToken?: strin
 
 function tickBot(game: Game, bot: Side) {
   if (!bot.isBot || game.status !== "playing") return;
-  const pace = botPace(bot.rating);
+  const pace = botPace(bot.skill);
   let cursor = bot.nextBotAt;
   const t = now();
   let steps = 0;
@@ -320,7 +304,6 @@ export function joinQueue(input: {
   token: string;
   name: string;
   countryCode: string;
-  rating: number;
   mode: Mode;
 }) {
   prune();
@@ -344,12 +327,12 @@ export function joinQueue(input: {
   if (opponent) {
     store().queue = store().queue.filter((q) => q.token !== opponent.token);
     const game = startGame(
-      input,
+      { ...input, skill: 1200 },
       {
         token: opponent.token,
         name: opponent.name,
         countryCode: opponent.countryCode,
-        rating: opponent.rating,
+        skill: 1200,
         isBot: false,
       },
       input.mode
@@ -392,12 +375,12 @@ function settleQueue(entry: QueueEntry) {
       (q) => q.token !== entry.token && q.token !== opponent.token
     );
     const game = startGame(
-      entry,
+      { ...entry, skill: 1200 },
       {
         token: opponent.token,
         name: opponent.name,
         countryCode: opponent.countryCode,
-        rating: opponent.rating,
+        skill: 1200,
         isBot: false,
       },
       entry.mode
@@ -407,14 +390,14 @@ function settleQueue(entry: QueueEntry) {
 
   if (now() >= entry.botAt) {
     store().queue = store().queue.filter((q) => q.token !== entry.token);
-    const bot = pickOpponent(entry.countryCode, entry.rating);
+    const bot = pickOpponent(entry.countryCode);
     const game = startGame(
-      entry,
+      { ...entry, skill: 1200 },
       {
         token: id("bot"),
         name: bot.name,
         countryCode: bot.countryCode,
-        rating: bot.rating,
+        skill: bot.skill,
         isBot: true,
       },
       entry.mode

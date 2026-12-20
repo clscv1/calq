@@ -1,10 +1,8 @@
-import { leaderboard } from "@/lib/roster";
 import {
   sanitizeAnswer,
   sanitizeCountry,
   sanitizeMode,
   sanitizeName,
-  sanitizeRating,
   sanitizeToken,
 } from "@/lib/sanitize";
 import {
@@ -17,34 +15,21 @@ import {
   submitAnswer,
 } from "@/lib/store";
 import type { Profile } from "@/lib/profile";
-import type { BoardRow, DuelView, FeedItem, Mode } from "@/lib/types";
+import type { DuelView, FeedItem, Mode } from "@/lib/types";
 
 export type Arena = {
   online: number;
   feed: FeedItem[];
-  board: BoardRow[];
-  youRank: number | null;
 };
 
-export function loadArena(profile: Pick<Profile, "name" | "countryCode" | "rating" | "streak">): Arena {
-  const standing = leaderboard({
-    name: profile.name,
-    countryCode: profile.countryCode,
-    rating: profile.rating,
-    streak: profile.streak,
-  });
-  return {
-    ...arenaSnapshot(),
-    board: standing.board,
-    youRank: standing.youRank,
-  };
+export function loadArena(_profile: Pick<Profile, "countryCode">): Arena {
+  return arenaSnapshot();
 }
 
 export function startSearch(input: {
   token: string;
   name: string;
   countryCode: string;
-  rating: number;
   mode: Mode;
 }) {
   const token = sanitizeToken(input.token);
@@ -58,7 +43,6 @@ export function startSearch(input: {
     token,
     name,
     countryCode: country.code,
-    rating: sanitizeRating(input.rating),
     mode,
   });
 }

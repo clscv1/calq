@@ -70,61 +70,21 @@ export function worldRoster(): RosterPlayer[] {
   }).sort((a, b) => b.rating - a.rating);
 }
 
-export function leaderboard(you?: { name: string; countryCode: string; rating: number; streak: number }) {
-  const roster = worldRoster();
-  const rows: RosterPlayer[] = [...roster];
-  if (you) {
-    const exists = rows.find((r) => r.name === you.name && r.countryCode === you.countryCode);
-    if (exists) {
-      exists.rating = Math.max(exists.rating, you.rating);
-      exists.streak = Math.max(exists.streak, you.streak);
-    } else {
-      const country = COUNTRY_BY_CODE.get(you.countryCode);
-      rows.push({
-        name: you.name,
-        countryCode: you.countryCode,
-        countryName: country?.name ?? you.countryCode,
-        rating: you.rating,
-        streak: you.streak,
-      });
-    }
-    rows.sort((a, b) => b.rating - a.rating);
-  }
-  const youRank =
-    you != null
-      ? rows.findIndex((r) => r.name === you.name && r.countryCode === you.countryCode) + 1
-      : 0;
-  return {
-    board: rows.slice(0, 20).map((row, i) => ({
-      rank: i + 1,
-      name: row.name,
-      countryCode: row.countryCode,
-      countryName: row.countryName,
-      rating: row.rating,
-      streak: row.streak,
-    })),
-    youRank: youRank || null,
-  };
-}
-
-export function pickOpponent(playerCountry: string, playerRating: number) {
+export function pickOpponent(playerCountry: string) {
   const pool = COUNTRIES.filter((c) => c.code !== playerCountry);
   const country = pool[Math.floor(Math.random() * pool.length)]!;
   const name = country.names[Math.floor(Math.random() * country.names.length)]!;
-  const spread = 80 + Math.floor(Math.random() * 90);
-  const sign = Math.random() < 0.45 ? -1 : 1;
-  const rating = Math.max(980, Math.min(2500, playerRating + sign * spread));
   return {
     name,
     countryCode: country.code,
     countryName: country.name,
     city: country.city,
-    rating,
+    skill: 1100 + Math.floor(Math.random() * 700),
   };
 }
 
-export function botPace(rating: number) {
-  const t = Math.max(0, Math.min(1, (rating - 900) / 1600));
+export function botPace(skill: number) {
+  const t = Math.max(0, Math.min(1, (skill - 900) / 1600));
   return {
     meanMs: 3100 - t * 2400,
     accuracy: 0.74 + t * 0.24,

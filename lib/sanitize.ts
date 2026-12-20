@@ -21,11 +21,6 @@ export function sanitizeMode(raw: unknown): Mode | null {
   return MODES.includes(raw as Mode) ? (raw as Mode) : null;
 }
 
-export function sanitizeRating(raw: unknown) {
-  if (typeof raw !== "number" || !Number.isFinite(raw)) return 1200;
-  return Math.max(100, Math.min(3000, Math.round(raw)));
-}
-
 export function sanitizeAnswer(raw: unknown) {
   if (typeof raw !== "string" && typeof raw !== "number") return null;
   const text = String(raw).trim();

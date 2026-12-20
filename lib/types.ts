@@ -12,7 +12,6 @@ export type PublicPlayer = {
   countryCode: string;
   countryName: string;
   city: string;
-  rating: number;
 };
 
 export type PublicQuestion = {
@@ -41,9 +40,6 @@ export type DuelView = {
   question: PublicQuestion | null;
   result: {
     outcome: Outcome;
-    yourRating: number;
-    ratingDelta: number;
-    opponentRating: number;
     yourScore: number;
     opponentScore: number;
     accuracy: number;
@@ -63,11 +59,3 @@ export type FeedItem = {
   at: number;
 };
 
-export type BoardRow = {
-  rank: number;
-  name: string;
-  countryCode: string;
-  countryName: string;
-  rating: number;
-  streak: number;
-};
