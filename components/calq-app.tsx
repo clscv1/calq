@@ -298,7 +298,7 @@ export function CalqApp() {
   }
 
   if (phase === "searching") {
-    return <Searching countries={arena?.countriesLive ?? []} onCancel={cancelSearch} />;
+    return <Searching onCancel={cancelSearch} />;
   }
 
   if (phase === "duel" && duel) {
@@ -395,21 +395,6 @@ export function CalqApp() {
           <p className="text-center text-xs text-zinc-500">
             60 seconds. Matched with a player from another country.
           </p>
-
-          <section>
-            <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-zinc-500">Live now</p>
-            <div className="flex flex-wrap gap-2">
-              {(arena?.countriesLive ?? ["IN", "KR", "BR", "JP", "NG", "US"]).map((code) => (
-                <span
-                  key={code}
-                  className="inline-flex items-center gap-1 rounded-full border border-white/8 bg-white/4 px-2 py-1 text-xs text-zinc-300"
-                >
-                  <Flag code={code} className="text-sm" />
-                  {COUNTRY_BY_CODE.get(code)?.city ?? code}
-                </span>
-              ))}
-            </div>
-          </section>
 
           <section className="pb-2">
             <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-zinc-500">Just played</p>
@@ -540,50 +525,17 @@ function Onboarding({
   );
 }
 
-function Searching({
-  countries,
-  onCancel,
-}: {
-  countries: string[];
-  onCancel: () => void;
-}) {
-  const flags = countries.length ? countries : ["IN", "US", "KR", "BR", "JP", "NG", "DE", "MX"];
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setI((n) => n + 1), 700);
-    return () => clearInterval(id);
-  }, []);
-  const current = flags[i % flags.length]!;
-  const country = COUNTRY_BY_CODE.get(current);
-
+function Searching({ onCancel }: { onCancel: () => void }) {
   return (
     <main className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col items-center px-5 py-10">
       <div className="relative mt-10 flex size-48 items-center justify-center">
         <div className="absolute inset-0 rounded-full border border-lime-300/20" />
         <div className="absolute inset-4 animate-spin rounded-full border border-dashed border-lime-300/40 [animation-duration:8s]" />
         <div className="absolute inset-0 animate-pulse rounded-full bg-lime-300/8" />
-        {flags.slice(0, 8).map((code, index) => {
-          const angle = (index / 8) * Math.PI * 2;
-          return (
-            <span
-              key={code + index}
-              className="absolute text-2xl"
-              style={{
-                left: `calc(50% + ${Math.cos(angle) * 84}px)`,
-                top: `calc(50% + ${Math.sin(angle) * 84}px)`,
-                transform: "translate(-50%, -50%)",
-              }}
-            >
-              <Flag code={code} />
-            </span>
-          );
-        })}
         <Globe2 className="size-10 text-lime-300" />
       </div>
       <h1 className="mt-10 text-2xl font-semibold tracking-tight">Scanning the world</h1>
-      <p className="mt-2 text-zinc-400">
-        Looking in {country?.city ?? "the arena"}…
-      </p>
+      <p className="mt-2 text-zinc-400">Finding a match…</p>
       <p className="mt-6 text-sm text-zinc-500">Matching you with a stranger from another country.</p>
       <Button variant="ghost" className="mt-10 text-zinc-400" onClick={onCancel}>
         Cancel

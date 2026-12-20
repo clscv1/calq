@@ -21,7 +21,6 @@ import type { BoardRow, DuelView, FeedItem, Mode } from "@/lib/types";
 
 export type Arena = {
   online: number;
-  countriesLive: string[];
   feed: FeedItem[];
   board: BoardRow[];
   youRank: number | null;

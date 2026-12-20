@@ -158,13 +158,6 @@ export function syntheticFeed(now: number): FeedItem[] {
   return items;
 }
 
-export function liveCountries(now: number) {
-  const seed = hash(`live:${Math.floor(now / 5000)}`);
-  return COUNTRIES.filter((_, i) => ((seed >> (i % 24)) & 3) !== 0)
-    .slice(0, 12)
-    .map((c) => c.code);
-}
-
 export function estimatedOnline(now: number, extra: number) {
   const hour = new Date(now).getUTCHours();
   const wave = Math.round(40 * Math.sin((hour / 24) * Math.PI * 2));

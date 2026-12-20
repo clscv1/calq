@@ -1,7 +1,7 @@
 import { COUNTRY_BY_CODE } from "@/lib/countries";
 import { applyElo } from "@/lib/elo";
 import { makeQuestionBank, type InternalQuestion } from "@/lib/questions";
-import { botPace, estimatedOnline, liveCountries, pickOpponent, syntheticFeed } from "@/lib/roster";
+import { botPace, estimatedOnline, pickOpponent, syntheticFeed } from "@/lib/roster";
 import type { DuelStatus, DuelView, FeedItem, Mode, PublicPlayer } from "@/lib/types";
 
 const COUNTDOWN_MS = 3000;
@@ -425,7 +425,6 @@ function settleQueue(entry: QueueEntry) {
   return {
     status: "searching" as const,
     waitMs: Math.max(0, entry.botAt - now()),
-    scanning: liveCountries(now()),
   };
 }
 
@@ -492,7 +491,6 @@ export function forfeitDuel(id: string, token: string) {
 export function arenaSnapshot() {
   prune();
   const t = now();
-  const live = liveCountries(t);
   const extra = store().games.size * 2 + store().queue.length;
   const realFeed = store().feed;
   const feed = [...realFeed, ...syntheticFeed(t)]
@@ -500,7 +498,6 @@ export function arenaSnapshot() {
     .slice(0, 10);
   return {
     online: estimatedOnline(t, extra),
-    countriesLive: live,
     feed,
     searching: store().queue.length,
     duels: [...store().games.values()].filter((g) => g.status !== "finished").length,
