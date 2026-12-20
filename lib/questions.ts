@@ -18,7 +18,7 @@ function pick<T>(items: T[]) {
 export function makeQuestion(): InternalQuestion {
   const kind = pick(["+", "+", "-", "×", "×", "÷"] as const);
   if (kind === "+") return add(8, 90);
-  if (kind === "-") return sub(12, 99, true);
+  if (kind === "-") return sub(12, 99);
   if (kind === "×") return mul(2, 12, 2, 12);
   return div(2, 12);
 }
@@ -33,10 +33,10 @@ function add(min: number, max: number): InternalQuestion {
   return { left, right, op: "+", answer: left + right };
 }
 
-function sub(min: number, max: number, allowNegative: boolean): InternalQuestion {
+function sub(min: number, max: number): InternalQuestion {
   let left = rand(min, max);
   let right = rand(min, max);
-  if (!allowNegative && right > left) [left, right] = [right, left];
+  if (right > left) [left, right] = [right, left];
   return { left, right, op: "-", answer: left - right };
 }
 

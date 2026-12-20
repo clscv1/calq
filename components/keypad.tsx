@@ -1,6 +1,6 @@
-import { Delete, Minus } from "lucide-react";
+import { Delete } from "lucide-react";
 
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "0", "del"] as const;
+const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"] as const;
 
 export function Keypad({
   onKey,
@@ -11,26 +11,24 @@ export function Keypad({
 }) {
   return (
     <div className="grid grid-cols-3 gap-2">
-      {KEYS.map((key) => (
-        <button
-          key={key}
-          type="button"
-          disabled={disabled}
-          onPointerDown={(event) => {
-            event.preventDefault();
-            onKey(key === "del" ? "back" : key);
-          }}
-          className="flex h-14 items-center justify-center rounded-2xl border border-white/8 bg-white/6 text-2xl font-semibold text-white active:scale-95 disabled:opacity-40"
-        >
-          {key === "del" ? (
-            <Delete className="size-6" />
-          ) : key === "-" ? (
-            <Minus className="size-6" />
-          ) : (
-            key
-          )}
-        </button>
-      ))}
+      {KEYS.map((key) =>
+        key === "" ? (
+          <span key="spacer" className="h-14" />
+        ) : (
+          <button
+            key={key}
+            type="button"
+            disabled={disabled}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              onKey(key === "del" ? "back" : key);
+            }}
+            className="flex h-14 items-center justify-center rounded-2xl border border-white/8 bg-white/6 text-2xl font-semibold text-white active:scale-95 disabled:opacity-40"
+          >
+            {key === "del" ? <Delete className="size-6" /> : key}
+          </button>
+        )
+      )}
     </div>
   );
 }

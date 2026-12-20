@@ -248,20 +248,18 @@ export function CalqApp() {
     if (!current || current.status !== "playing" || missLockRef.current) return;
     let next = draftRef.current;
     if (key === "back") next = next.slice(0, -1);
-    else if (key === "-") next = next.startsWith("-") ? next.slice(1) : `-${next}`;
-    else next = (next + key).replace(/(?!^)-/g, "").slice(0, 8);
+    else if (key >= "0" && key <= "9") next = (next + key).slice(0, 8);
+    else return;
     draftRef.current = next;
     setDraft(next);
-    const body = next.startsWith("-") ? next.slice(1) : next;
     const digits = current.question?.digits;
-    if (key !== "back" && digits && body.length >= digits) sendAnswer(next);
+    if (key !== "back" && digits && next.length >= digits) sendAnswer(next);
   };
 
   useEffect(() => {
     if (phase !== "duel") return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key >= "0" && event.key <= "9") onKey(event.key);
-      else if (event.key === "-") onKey("-");
       else if (event.key === "Backspace") onKey("back");
     };
     window.addEventListener("keydown", onKeyDown);
