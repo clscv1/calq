@@ -26,6 +26,7 @@ import {
   stopSearch,
   type Arena,
 } from "@/lib/client-game";
+import { absorbProfileWins, recordCountryWin } from "@/lib/roster";
 import { cn } from "@/lib/utils";
 
 type Tab = "play" | "board" | "you";
@@ -72,6 +73,8 @@ export function CalqApp() {
       streak = 1;
     }
     const outcome = view.result.outcome;
+    if (outcome === "win") recordCountryWin(current.countryCode);
+    else if (outcome === "loss") recordCountryWin(view.opponent.countryCode);
     persistRef.current({
       ...current,
       streak,
@@ -93,11 +96,13 @@ export function CalqApp() {
         ...current.history,
       ].slice(0, 12),
     });
+    queueMicrotask(() => setArena(loadArena(profileRef.current ?? current)));
   }, []);
 
   useEffect(() => {
     tokenRef.current = sessionToken();
     const loaded = loadProfile();
+    absorbProfileWins(loaded.countryCode, loaded.wins);
     queueMicrotask(() => {
       setProfile(loaded);
       setNow(Date.now());
@@ -694,7 +699,7 @@ function BoardTab({
         <Trophy className="size-4 text-lime-300" />
         <h2 className="text-lg font-semibold">World rankings</h2>
       </div>
-      <p className="mb-3 text-sm text-zinc-500">Countries by wins today.</p>
+      <p className="mb-3 text-sm text-zinc-500">Countries by total wins.</p>
       <div className="space-y-1">
         {board.map((row) => {
           const mine = row.countryCode === youCountry;
@@ -709,7 +714,9 @@ function BoardTab({
               <span className="w-6 font-mono text-sm text-zinc-500">{row.rank}</span>
               <Flag code={row.countryCode} />
               <p className="min-w-0 flex-1 truncate text-sm font-medium">{row.countryName}</p>
-              <span className="font-mono text-sm text-zinc-400">{row.wins}</span>
+              <span className="font-mono text-sm text-zinc-400">
+                {row.wins.toLocaleString()}
+              </span>
             </div>
           );
         })}

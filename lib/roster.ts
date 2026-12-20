@@ -70,12 +70,72 @@ export function worldRoster(): RosterPlayer[] {
   }).sort((a, b) => b.rating - a.rating);
 }
 
-export function countryStandings(): CountryStanding[] {
-  const seed = hash(dayKey());
+const WINS_KEY = "calq.countryWins.v1";
+const ARENA_START = Date.UTC(2026, 0, 1);
+
+type StoredWins = {
+  extra: Record<string, number>;
+  absorbed: boolean;
+};
+
+function loadExtraWins(): StoredWins {
+  if (typeof window === "undefined") return { extra: {}, absorbed: true };
+  try {
+    const raw = localStorage.getItem(WINS_KEY);
+    if (!raw) return { extra: {}, absorbed: false };
+    const parsed = JSON.parse(raw) as Partial<StoredWins>;
+    const extra =
+      parsed.extra && typeof parsed.extra === "object" ? parsed.extra : {};
+    const clean: Record<string, number> = {};
+    for (const [code, value] of Object.entries(extra)) {
+      if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+        clean[code] = Math.floor(value);
+      }
+    }
+    return { extra: clean, absorbed: parsed.absorbed === true };
+  } catch {
+    return { extra: {}, absorbed: false };
+  }
+}
+
+function saveExtraWins(data: StoredWins) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(WINS_KEY, JSON.stringify(data));
+}
+
+function daysSinceStart(now = Date.now()) {
+  return Math.max(1, Math.floor((now - ARENA_START) / 86_400_000));
+}
+
+function lifetimeWins(code: string, index: number, extra: number, now = Date.now()) {
+  const seed = hash(code);
+  const daily = 16 + (seed % 43) + ((index * 5) % 9);
+  return daily * daysSinceStart(now) + (seed % 97) + extra;
+}
+
+export function absorbProfileWins(countryCode: string, wins: number) {
+  const stored = loadExtraWins();
+  if (stored.absorbed) return;
+  if (wins > 0) {
+    stored.extra[countryCode] = (stored.extra[countryCode] ?? 0) + wins;
+  }
+  stored.absorbed = true;
+  saveExtraWins(stored);
+}
+
+export function recordCountryWin(countryCode: string) {
+  if (!COUNTRY_BY_CODE.has(countryCode)) return;
+  const stored = loadExtraWins();
+  stored.extra[countryCode] = (stored.extra[countryCode] ?? 0) + 1;
+  saveExtraWins(stored);
+}
+
+export function countryStandings(now = Date.now()): CountryStanding[] {
+  const extra = loadExtraWins().extra;
   return COUNTRIES.map((country, index) => ({
     countryCode: country.code,
     countryName: country.name,
-    wins: 18 + ((seed >> (index % 24)) & 31) + ((index * 5) % 11),
+    wins: lifetimeWins(country.code, index, extra[country.code] ?? 0, now),
   }))
     .sort((a, b) => b.wins - a.wins || a.countryName.localeCompare(b.countryName))
     .map((row, index) => ({ ...row, rank: index + 1 }));
