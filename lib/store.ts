@@ -247,9 +247,9 @@ function finishGame(game: Game, reason: "time" | "forfeit", forfeitToken?: strin
   const loser = winner === a ? b : a;
   store().feed.unshift({
     id: game.id,
-    winnerName: winner.name,
+    winnerName: countryMeta(winner.countryCode).countryName,
     winnerCountry: winner.countryCode,
-    loserName: loser.name,
+    loserName: countryMeta(loser.countryCode).countryName,
     loserCountry: loser.countryCode,
     winnerScore: winner.score,
     loserScore: loser.score,

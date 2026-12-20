@@ -5,6 +5,7 @@ import {
   sanitizeName,
   sanitizeToken,
 } from "@/lib/sanitize";
+import { countryStandings } from "@/lib/roster";
 import {
   arenaSnapshot,
   cancelQueue,
@@ -15,15 +16,19 @@ import {
   submitAnswer,
 } from "@/lib/store";
 import type { Profile } from "@/lib/profile";
-import type { DuelView, FeedItem, Mode } from "@/lib/types";
+import type { CountryStanding, DuelView, FeedItem, Mode } from "@/lib/types";
 
 export type Arena = {
   online: number;
   feed: FeedItem[];
+  board: CountryStanding[];
 };
 
 export function loadArena(_profile: Pick<Profile, "countryCode">): Arena {
-  return arenaSnapshot();
+  return {
+    ...arenaSnapshot(),
+    board: countryStandings(),
+  };
 }
 
 export function startSearch(input: {

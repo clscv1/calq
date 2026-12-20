@@ -1,5 +1,5 @@
 import { COUNTRIES, COUNTRY_BY_CODE } from "@/lib/countries";
-import type { FeedItem, Mode } from "@/lib/types";
+import type { CountryStanding, FeedItem, Mode } from "@/lib/types";
 
 function hash(input: string) {
   let h = 2166136261;
@@ -70,12 +70,22 @@ export function worldRoster(): RosterPlayer[] {
   }).sort((a, b) => b.rating - a.rating);
 }
 
+export function countryStandings(): CountryStanding[] {
+  const seed = hash(dayKey());
+  return COUNTRIES.map((country, index) => ({
+    countryCode: country.code,
+    countryName: country.name,
+    wins: 18 + ((seed >> (index % 24)) & 31) + ((index * 5) % 11),
+  }))
+    .sort((a, b) => b.wins - a.wins || a.countryName.localeCompare(b.countryName))
+    .map((row, index) => ({ ...row, rank: index + 1 }));
+}
+
 export function pickOpponent(playerCountry: string) {
   const pool = COUNTRIES.filter((c) => c.code !== playerCountry);
   const country = pool[Math.floor(Math.random() * pool.length)]!;
-  const name = country.names[Math.floor(Math.random() * country.names.length)]!;
   return {
-    name,
+    name: country.name,
     countryCode: country.code,
     countryName: country.name,
     city: country.city,
@@ -100,14 +110,14 @@ export function syntheticFeed(now: number): FeedItem[] {
   for (let i = 0; i < 8; i++) {
     const a = roster[(seed + i * 7) % roster.length]!;
     let b = roster[(seed + i * 13 + 3) % roster.length]!;
-    if (b.name === a.name) b = roster[(i + 1) % roster.length]!;
+    if (b.countryCode === a.countryCode) b = roster[(i + 1) % roster.length]!;
     const high = 12 + ((seed >> i) & 11);
     const low = Math.max(4, high - 2 - (i % 6));
     items.push({
       id: `feed-${seed}-${i}`,
-      winnerName: a.name,
+      winnerName: a.countryName,
       winnerCountry: a.countryCode,
-      loserName: b.name,
+      loserName: b.countryName,
       loserCountry: b.countryCode,
       winnerScore: high,
       loserScore: low,

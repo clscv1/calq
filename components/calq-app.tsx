@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Flame, Globe2, Swords, UserRound } from "lucide-react";
+import { Flame, Globe2, Swords, Trophy, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Flag } from "@/components/flag";
@@ -15,7 +15,7 @@ import {
   todayKey,
   type Profile,
 } from "@/lib/profile";
-import type { DuelView, Mode } from "@/lib/types";
+import type { CountryStanding, DuelView, Mode } from "@/lib/types";
 import {
   checkSearch,
   leaveDuel as forfeitMatch,
@@ -28,7 +28,7 @@ import {
 } from "@/lib/client-game";
 import { cn } from "@/lib/utils";
 
-type Tab = "play" | "you";
+type Tab = "play" | "board" | "you";
 type Phase = "home" | "searching" | "duel";
 
 const MODES: { id: Mode; title: string; blurb: string }[] = [
@@ -90,7 +90,7 @@ export function CalqApp() {
       solved: current.solved + view.result.yourScore,
       history: [
         {
-          opponent: view.opponent.name,
+          opponent: view.opponent.countryName,
           countryCode: view.opponent.countryCode,
           outcome,
           you: view.result.yourScore,
@@ -336,8 +336,8 @@ export function CalqApp() {
             <div className="flex items-center gap-3">
               <Flag code={profile.countryCode} className="text-3xl" />
               <div className="min-w-0">
-                <p className="truncate text-lg font-semibold">{PLAYER_LABEL}</p>
-                <p className="text-sm text-zinc-400">{country?.name}</p>
+                <p className="truncate text-lg font-semibold">{country?.name}</p>
+                <p className="text-sm text-zinc-400">Playing from {country?.city}</p>
               </div>
               <div className="ml-auto flex items-center gap-1 rounded-full bg-orange-400/15 px-2.5 py-1 text-orange-300">
                 <Flame className="size-3.5" />
@@ -406,13 +406,17 @@ export function CalqApp() {
         </div>
       )}
 
+      {tab === "board" && (
+        <BoardTab board={arena?.board ?? []} youCountry={profile.countryCode} />
+      )}
       {tab === "you" && <YouTab profile={profile} />}
 
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-white/8 bg-zinc-950/90 backdrop-blur-md">
-        <div className="mx-auto grid max-w-md grid-cols-2 px-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2">
+        <div className="mx-auto grid max-w-md grid-cols-3 px-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2">
           {(
             [
               ["play", "Play", Swords],
+              ["board", "World", Globe2],
               ["you", "You", UserRound],
             ] as const
           ).map(([id, label, Icon]) => (
@@ -565,15 +569,15 @@ function DuelScreen({
         <div className="mt-8 grid grid-cols-2 gap-3">
           <ResultCard
             label="You"
-            name={duel.you.name}
             country={duel.you.countryCode}
+            countryName={duel.you.countryName}
             score={result.yourScore}
             highlight
           />
           <ResultCard
             label="Opponent"
-            name={duel.opponent.name}
             country={duel.opponent.countryCode}
+            countryName={duel.opponent.countryName}
             score={result.opponentScore}
           />
         </div>
@@ -671,7 +675,7 @@ function PlayerMini({
     <div className={cn("min-w-0 flex-1", align === "right" && "text-right")}>
       <p className="truncate text-sm font-semibold">
         <Flag code={player.countryCode} className="mr-1 text-base" />
-        {player.name}
+        {player.countryName}
       </p>
       <p className="text-[11px] text-zinc-500">{player.city}</p>
     </div>
@@ -691,14 +695,14 @@ function Bar({ value, className }: { value: number; className?: string }) {
 
 function ResultCard({
   label,
-  name,
   country,
+  countryName,
   score,
   highlight,
 }: {
   label: string;
-  name: string;
   country: string;
+  countryName: string;
   score: number;
   highlight?: boolean;
 }) {
@@ -707,10 +711,48 @@ function ResultCard({
       <p className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">{label}</p>
       <p className="mt-2 truncate text-sm font-medium">
         <Flag code={country} className="mr-1" />
-        {name}
+        {countryName}
       </p>
       <p className="mt-3 font-mono text-4xl font-bold">{score}</p>
     </div>
+  );
+}
+
+function BoardTab({
+  board,
+  youCountry,
+}: {
+  board: CountryStanding[];
+  youCountry: string;
+}) {
+  return (
+    <section className="pb-4">
+      <div className="mb-4 flex items-center gap-2">
+        <Trophy className="size-4 text-lime-300" />
+        <h2 className="text-lg font-semibold">World rankings</h2>
+      </div>
+      <p className="mb-3 text-sm text-zinc-500">Countries by wins today.</p>
+      <div className="space-y-1">
+        {board.map((row) => {
+          const mine = row.countryCode === youCountry;
+          return (
+            <div
+              key={row.countryCode}
+              className={cn(
+                "flex items-center gap-3 rounded-2xl px-3 py-2.5",
+                mine ? "bg-lime-300/12" : "bg-white/3"
+              )}
+            >
+              <span className="w-6 font-mono text-sm text-zinc-500">{row.rank}</span>
+              <Flag code={row.countryCode} />
+              <p className="min-w-0 flex-1 truncate text-sm font-medium">{row.countryName}</p>
+              <span className="font-mono text-sm text-zinc-400">{row.wins}</span>
+            </div>
+          );
+        })}
+        {board.length === 0 && <p className="text-sm text-zinc-500">Board is warming up…</p>}
+      </div>
+    </section>
   );
 }
 
@@ -724,8 +766,8 @@ function YouTab({ profile }: { profile: Profile }) {
         <div className="flex items-center gap-3">
           <Flag code={profile.countryCode} className="text-4xl" />
           <div>
-            <p className="text-xl font-semibold">{PLAYER_LABEL}</p>
-            <p className="text-sm text-zinc-400">{country?.name}</p>
+            <p className="text-xl font-semibold">{country?.name}</p>
+            <p className="text-sm text-zinc-400">{country?.city}</p>
           </div>
         </div>
         <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
@@ -747,7 +789,9 @@ function YouTab({ profile }: { profile: Profile }) {
             <div key={match.at} className="flex items-center gap-3 rounded-2xl bg-white/3 px-3 py-2">
               <Flag code={match.countryCode} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm">{match.opponent}</p>
+                <p className="truncate text-sm">
+                  {COUNTRY_BY_CODE.get(match.countryCode)?.name ?? match.opponent}
+                </p>
                 <p className="text-[11px] uppercase tracking-wide text-zinc-500">{match.mode}</p>
               </div>
               <span className="font-mono text-sm">

@@ -59,3 +59,10 @@ export type FeedItem = {
   at: number;
 };
 
+export type CountryStanding = {
+  rank: number;
+  countryCode: string;
+  countryName: string;
+  wins: number;
+};
+
