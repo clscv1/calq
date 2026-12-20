@@ -1,6 +1,6 @@
 # Calq
 
-Sixty-second 1v1 mental math duels against players from other countries.
+Fifteen-second 1v1 mental math duels against players from other countries.
 
 Find a match, race through addition, subtraction, multiplication, and division. You are matched with a player from another country.
 
@@ -15,7 +15,7 @@ npm run dev
 
 Open the URL printed in the terminal. Pick a country, then tap **Find a duel**.
 
-Type answers with the on-screen pad or your keyboard — they submit as soon as the digits are in. Wrong answers cost half a second. Most solved in 60 seconds wins.
+Type answers with the on-screen pad or your keyboard — they submit as soon as the digits are in. Wrong answers cost half a second. Most solved in 15 seconds wins.
 
 ## Stack
 

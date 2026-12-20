@@ -4,7 +4,7 @@ import { botPace, estimatedOnline, pickOpponent, syntheticFeed } from "@/lib/ros
 import type { DuelStatus, DuelView, FeedItem, PublicPlayer } from "@/lib/types";
 
 const COUNTDOWN_MS = 3000;
-const DUEL_MS = 60_000;
+const DUEL_MS = 15_000;
 const WRONG_COOLDOWN_MS = 500;
 const BOT_WAIT_MIN = 1800;
 const BOT_WAIT_MAX = 3800;

@@ -351,7 +351,7 @@ export function CalqApp() {
             {busy ? "Joining…" : "Find a duel"}
           </Button>
           <p className="text-center text-xs text-zinc-500">
-            60 seconds. Matched with a player from another country.
+            15 seconds. Matched with a player from another country.
           </p>
 
           <section className="pb-2">
@@ -433,7 +433,7 @@ function Onboarding({
       <p className="font-heading text-3xl font-black tracking-tight text-lime-300">Calq</p>
       <h1 className="mt-6 text-3xl font-semibold tracking-tight">Play math with the world.</h1>
       <p className="mt-3 text-zinc-400">
-        Sixty-second 1v1 duels against strangers from other countries. Speed counts. So does nerve.
+        Fifteen-second 1v1 duels against strangers from other countries. Speed counts. So does nerve.
       </p>
       <label className="mt-8 text-xs font-medium uppercase tracking-[0.18em] text-zinc-500">
         Country
@@ -572,7 +572,7 @@ function DuelScreen({
         <PlayerMini player={duel.you} align="left" />
         <div className="text-center">
           <p className="font-mono text-2xl font-semibold tabular-nums text-lime-300">
-            {duel.status === "countdown" ? "1:00" : formatClock(seconds)}
+            {duel.status === "countdown" ? "0:15" : formatClock(seconds)}
           </p>
         </div>
         <PlayerMini player={duel.opponent} align="right" />

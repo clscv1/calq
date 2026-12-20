@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Calq — Math duels worldwide",
   description:
-    "Sixty-second 1v1 mental math duels against players from other countries.",
+    "Fifteen-second 1v1 mental math duels against players from other countries.",
   applicationName: "Calq",
 };
 

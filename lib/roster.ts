@@ -168,8 +168,8 @@ export function syntheticFeed(now: number): FeedItem[] {
     const a = roster[(seed + i * 7) % roster.length]!;
     let b = roster[(seed + i * 13 + 3) % roster.length]!;
     if (b.countryCode === a.countryCode) b = roster[(i + 1) % roster.length]!;
-    const high = 12 + ((seed >> i) & 11);
-    const low = Math.max(4, high - 2 - (i % 6));
+    const high = 5 + ((seed >> i) & 7);
+    const low = Math.max(1, high - 1 - (i % 4));
     items.push({
       id: `feed-${seed}-${i}`,
       winnerName: a.countryName,
