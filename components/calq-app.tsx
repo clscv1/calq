@@ -15,7 +15,7 @@ import {
   todayKey,
   type Profile,
 } from "@/lib/profile";
-import type { CountryStanding, DuelView, Mode } from "@/lib/types";
+import type { CountryStanding, DuelView } from "@/lib/types";
 import {
   checkSearch,
   leaveDuel as forfeitMatch,
@@ -31,16 +31,9 @@ import { cn } from "@/lib/utils";
 type Tab = "play" | "board" | "you";
 type Phase = "home" | "searching" | "duel";
 
-const MODES: { id: Mode; title: string; blurb: string }[] = [
-  { id: "lightning", title: "Lightning", blurb: "Small sums. Pure speed." },
-  { id: "mixed", title: "Mixed", blurb: "+ − × ÷ in one minute." },
-  { id: "expert", title: "Expert", blurb: "Bigger numbers. Less mercy." },
-];
-
 export function CalqApp() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [tab, setTab] = useState<Tab>("play");
-  const [mode, setMode] = useState<Mode>("mixed");
   const [phase, setPhase] = useState<Phase>("home");
   const [duel, setDuel] = useState<DuelView | null>(null);
   const [draft, setDraft] = useState("");
@@ -95,7 +88,6 @@ export function CalqApp() {
           outcome,
           you: view.result.yourScore,
           them: view.result.opponentScore,
-          mode: view.mode,
           at: Date.now(),
         },
         ...current.history,
@@ -186,7 +178,6 @@ export function CalqApp() {
         token: tokenRef.current,
         name: PLAYER_LABEL,
         countryCode: profile.countryCode,
-        mode,
       });
       if ("error" in data) {
         setError(data.error);
@@ -337,34 +328,11 @@ export function CalqApp() {
               <Flag code={profile.countryCode} className="text-3xl" />
               <div className="min-w-0">
                 <p className="truncate text-lg font-semibold">{country?.name}</p>
-                <p className="text-sm text-zinc-400">Playing from {country?.city}</p>
               </div>
               <div className="ml-auto flex items-center gap-1 rounded-full bg-orange-400/15 px-2.5 py-1 text-orange-300">
                 <Flame className="size-3.5" />
                 <span className="text-xs font-semibold">{profile.streak}d</span>
               </div>
-            </div>
-          </section>
-
-          <section>
-            <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-zinc-500">Mode</p>
-            <div className="grid grid-cols-3 gap-2">
-              {MODES.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setMode(item.id)}
-                  className={cn(
-                    "rounded-2xl border px-2.5 py-3 text-left transition",
-                    mode === item.id
-                      ? "border-lime-300/80 bg-lime-300/12"
-                      : "border-white/8 bg-white/4"
-                  )}
-                >
-                  <p className="text-sm font-semibold">{item.title}</p>
-                  <p className="mt-1 text-[11px] leading-snug text-zinc-400">{item.blurb}</p>
-                </button>
-              ))}
             </div>
           </section>
 
@@ -453,9 +421,7 @@ function Onboarding({
     if (!q) return COUNTRIES;
     return COUNTRIES.filter(
       (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.city.toLowerCase().includes(q) ||
-        c.code.toLowerCase() === q
+        c.name.toLowerCase().includes(q) || c.code.toLowerCase() === q
     );
   }, [query]);
 
@@ -467,7 +433,7 @@ function Onboarding({
         Sixty-second 1v1 duels against strangers from other countries. Speed counts. So does nerve.
       </p>
       <label className="mt-8 text-xs font-medium uppercase tracking-[0.18em] text-zinc-500">
-        Playing from
+        Country
       </label>
       <Input
         autoFocus
@@ -489,7 +455,6 @@ function Onboarding({
           >
             <Flag code={c.code} />
             <span className="text-sm font-medium">{c.name}</span>
-            <span className="ml-auto text-xs text-zinc-500">{c.city}</span>
           </button>
         ))}
       </div>
@@ -606,7 +571,6 @@ function DuelScreen({
           <p className="font-mono text-2xl font-semibold tabular-nums text-lime-300">
             {duel.status === "countdown" ? "1:00" : formatClock(seconds)}
           </p>
-          <p className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">{duel.mode}</p>
         </div>
         <PlayerMini player={duel.opponent} align="right" />
       </div>
@@ -677,7 +641,6 @@ function PlayerMini({
         <Flag code={player.countryCode} className="mr-1 text-base" />
         {player.countryName}
       </p>
-      <p className="text-[11px] text-zinc-500">{player.city}</p>
     </div>
   );
 }
@@ -767,7 +730,6 @@ function YouTab({ profile }: { profile: Profile }) {
           <Flag code={profile.countryCode} className="text-4xl" />
           <div>
             <p className="text-xl font-semibold">{country?.name}</p>
-            <p className="text-sm text-zinc-400">{country?.city}</p>
           </div>
         </div>
         <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
@@ -792,7 +754,6 @@ function YouTab({ profile }: { profile: Profile }) {
                 <p className="truncate text-sm">
                   {COUNTRY_BY_CODE.get(match.countryCode)?.name ?? match.opponent}
                 </p>
-                <p className="text-[11px] uppercase tracking-wide text-zinc-500">{match.mode}</p>
               </div>
               <span className="font-mono text-sm">
                 {match.you}–{match.them}

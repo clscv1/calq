@@ -1,7 +1,7 @@
 import { COUNTRY_BY_CODE } from "@/lib/countries";
 import { makeQuestionBank, type InternalQuestion } from "@/lib/questions";
 import { botPace, estimatedOnline, pickOpponent, syntheticFeed } from "@/lib/roster";
-import type { DuelStatus, DuelView, FeedItem, Mode, PublicPlayer } from "@/lib/types";
+import type { DuelStatus, DuelView, FeedItem, PublicPlayer } from "@/lib/types";
 
 const COUNTDOWN_MS = 3000;
 const DUEL_MS = 60_000;
@@ -18,7 +18,6 @@ type Side = {
   token: string;
   name: string;
   countryCode: string;
-  city: string;
   skill: number;
   isBot: boolean;
   score: number;
@@ -33,7 +32,6 @@ type Side = {
 
 type Game = {
   id: string;
-  mode: Mode;
   status: DuelStatus;
   startsAt: number;
   endsAt: number;
@@ -47,7 +45,6 @@ type QueueEntry = {
   token: string;
   name: string;
   countryCode: string;
-  mode: Mode;
   queuedAt: number;
   botAt: number;
 };
@@ -85,7 +82,6 @@ function countryMeta(code: string) {
   const country = COUNTRY_BY_CODE.get(code);
   return {
     countryName: country?.name ?? code,
-    city: country?.city ?? "",
   };
 }
 
@@ -96,7 +92,6 @@ function publicPlayer(side: Side): PublicPlayer {
     name: side.name,
     countryCode: side.countryCode,
     countryName: meta.countryName,
-    city: meta.city || side.city,
   };
 }
 
@@ -125,7 +120,6 @@ function viewFor(game: Game, token: string): DuelView | null {
 
   return {
     id: game.id,
-    mode: game.mode,
     status: game.status,
     serverNow: now(),
     startsAt: game.startsAt,
@@ -162,14 +156,12 @@ function makeSide(input: {
   isBot: boolean;
   at: number;
 }): Side {
-  const meta = countryMeta(input.countryCode);
   const pace = botPace(input.skill);
   return {
     id: id("p"),
     token: input.token,
     name: input.name,
     countryCode: input.countryCode,
-    city: meta.city,
     skill: input.skill,
     isBot: input.isBot,
     score: 0,
@@ -183,7 +175,7 @@ function makeSide(input: {
   };
 }
 
-function startGame(a: Omit<Parameters<typeof makeSide>[0], "at" | "isBot">, b: Omit<Parameters<typeof makeSide>[0], "at">, mode: Mode) {
+function startGame(a: Omit<Parameters<typeof makeSide>[0], "at" | "isBot">, b: Omit<Parameters<typeof makeSide>[0], "at">) {
   prune();
   const games = store().games;
   if (games.size >= MAX_GAMES) {
@@ -193,7 +185,6 @@ function startGame(a: Omit<Parameters<typeof makeSide>[0], "at" | "isBot">, b: O
   const at = now();
   const game: Game = {
     id: id("duel"),
-    mode,
     status: "countdown",
     startsAt: at + COUNTDOWN_MS,
     endsAt: at + COUNTDOWN_MS + DUEL_MS,
@@ -201,7 +192,7 @@ function startGame(a: Omit<Parameters<typeof makeSide>[0], "at" | "isBot">, b: O
       makeSide({ ...a, isBot: false, at }),
       makeSide({ ...b, isBot: b.isBot, at }),
     ],
-    questions: makeQuestionBank(mode),
+    questions: makeQuestionBank(),
     finishedReason: null,
     createdAt: at,
   };
@@ -253,7 +244,6 @@ function finishGame(game: Game, reason: "time" | "forfeit", forfeitToken?: strin
     loserCountry: loser.countryCode,
     winnerScore: winner.score,
     loserScore: loser.score,
-    mode: game.mode,
     at: now(),
   });
   store().feed = store().feed.slice(0, 24);
@@ -304,7 +294,6 @@ export function joinQueue(input: {
   token: string;
   name: string;
   countryCode: string;
-  mode: Mode;
 }) {
   prune();
   const existingId = store().tokenToGame.get(input.token);
@@ -321,9 +310,7 @@ export function joinQueue(input: {
     return settleQueue(already);
   }
 
-  const opponent = store().queue.find(
-    (q) => q.mode === input.mode && q.token !== input.token
-  );
+  const opponent = store().queue.find((q) => q.token !== input.token);
   if (opponent) {
     store().queue = store().queue.filter((q) => q.token !== opponent.token);
     const game = startGame(
@@ -334,8 +321,7 @@ export function joinQueue(input: {
         countryCode: opponent.countryCode,
         skill: 1200,
         isBot: false,
-      },
-      input.mode
+      }
     );
     return { status: "matched" as const, duelId: game.id };
   }
@@ -367,9 +353,7 @@ export function pollQueue(token: string) {
 }
 
 function settleQueue(entry: QueueEntry) {
-  const opponent = store().queue.find(
-    (q) => q.mode === entry.mode && q.token !== entry.token
-  );
+  const opponent = store().queue.find((q) => q.token !== entry.token);
   if (opponent) {
     store().queue = store().queue.filter(
       (q) => q.token !== entry.token && q.token !== opponent.token
@@ -382,8 +366,7 @@ function settleQueue(entry: QueueEntry) {
         countryCode: opponent.countryCode,
         skill: 1200,
         isBot: false,
-      },
-      entry.mode
+      }
     );
     return { status: "matched" as const, duelId: game.id };
   }
@@ -399,8 +382,7 @@ function settleQueue(entry: QueueEntry) {
         countryCode: bot.countryCode,
         skill: bot.skill,
         isBot: true,
-      },
-      entry.mode
+      }
     );
     return { status: "matched" as const, duelId: game.id };
   }

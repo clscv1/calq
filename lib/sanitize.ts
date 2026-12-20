@@ -1,7 +1,4 @@
 import { COUNTRY_BY_CODE } from "@/lib/countries";
-import type { Mode } from "@/lib/types";
-
-const MODES: Mode[] = ["lightning", "mixed", "expert"];
 
 export function sanitizeName(raw: unknown) {
   if (typeof raw !== "string") return null;
@@ -14,11 +11,6 @@ export function sanitizeCountry(raw: unknown) {
   if (typeof raw !== "string") return null;
   const country = COUNTRY_BY_CODE.get(raw.toUpperCase());
   return country ?? null;
-}
-
-export function sanitizeMode(raw: unknown): Mode | null {
-  if (typeof raw !== "string") return null;
-  return MODES.includes(raw as Mode) ? (raw as Mode) : null;
 }
 
 export function sanitizeAnswer(raw: unknown) {

@@ -1,7 +1,6 @@
 import {
   sanitizeAnswer,
   sanitizeCountry,
-  sanitizeMode,
   sanitizeName,
   sanitizeToken,
 } from "@/lib/sanitize";
@@ -16,7 +15,7 @@ import {
   submitAnswer,
 } from "@/lib/store";
 import type { Profile } from "@/lib/profile";
-import type { CountryStanding, DuelView, FeedItem, Mode } from "@/lib/types";
+import type { CountryStanding, DuelView, FeedItem } from "@/lib/types";
 
 export type Arena = {
   online: number;
@@ -35,20 +34,17 @@ export function startSearch(input: {
   token: string;
   name: string;
   countryCode: string;
-  mode: Mode;
 }) {
   const token = sanitizeToken(input.token);
   const name = sanitizeName(input.name) ?? "You";
   const country = sanitizeCountry(input.countryCode);
-  const mode = sanitizeMode(input.mode);
-  if (!token || !country || !mode) {
-    return { error: "Check your country and mode." as const };
+  if (!token || !country) {
+    return { error: "Check your country." as const };
   }
   return joinQueue({
     token,
     name,
     countryCode: country.code,
-    mode,
   });
 }
 

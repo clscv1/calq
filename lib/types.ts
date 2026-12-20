@@ -1,5 +1,3 @@
-export type Mode = "lightning" | "mixed" | "expert";
-
 export type Op = "+" | "-" | "×" | "÷";
 
 export type DuelStatus = "countdown" | "playing" | "finished";
@@ -11,7 +9,6 @@ export type PublicPlayer = {
   name: string;
   countryCode: string;
   countryName: string;
-  city: string;
 };
 
 export type PublicQuestion = {
@@ -24,7 +21,6 @@ export type PublicQuestion = {
 
 export type DuelView = {
   id: string;
-  mode: Mode;
   status: DuelStatus;
   serverNow: number;
   startsAt: number;
@@ -55,7 +51,6 @@ export type FeedItem = {
   loserCountry: string;
   winnerScore: number;
   loserScore: number;
-  mode: Mode;
   at: number;
 };
 
@@ -65,4 +60,3 @@ export type CountryStanding = {
   countryName: string;
   wins: number;
 };
-

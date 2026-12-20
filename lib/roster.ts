@@ -1,5 +1,5 @@
 import { COUNTRIES, COUNTRY_BY_CODE } from "@/lib/countries";
-import type { CountryStanding, FeedItem, Mode } from "@/lib/types";
+import type { CountryStanding, FeedItem } from "@/lib/types";
 
 function hash(input: string) {
   let h = 2166136261;
@@ -88,7 +88,6 @@ export function pickOpponent(playerCountry: string) {
     name: country.name,
     countryCode: country.code,
     countryName: country.name,
-    city: country.city,
     skill: 1100 + Math.floor(Math.random() * 700),
   };
 }
@@ -100,8 +99,6 @@ export function botPace(skill: number) {
     accuracy: 0.74 + t * 0.24,
   };
 }
-
-const MODES: Mode[] = ["lightning", "mixed", "expert"];
 
 export function syntheticFeed(now: number): FeedItem[] {
   const seed = hash(`${dayKey()}:${Math.floor(now / 8000)}`);
@@ -121,7 +118,6 @@ export function syntheticFeed(now: number): FeedItem[] {
       loserCountry: b.countryCode,
       winnerScore: high,
       loserScore: low,
-      mode: MODES[i % 3]!,
       at: now - (i * 9000 + (seed % 4000)),
     });
   }

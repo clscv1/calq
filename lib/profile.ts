@@ -1,5 +1,5 @@
 import { guessCountryCode } from "@/lib/countries";
-import type { Mode, Outcome } from "@/lib/types";
+import type { Outcome } from "@/lib/types";
 
 export type MatchRecord = {
   opponent: string;
@@ -7,7 +7,6 @@ export type MatchRecord = {
   outcome: Outcome;
   you: number;
   them: number;
-  mode: Mode;
   at: number;
 };
 
@@ -65,7 +64,6 @@ export function loadProfile(): Profile {
             outcome: match.outcome,
             you: match.you,
             them: match.them,
-            mode: match.mode,
             at: match.at,
           }))
         : [],

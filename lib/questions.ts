@@ -1,4 +1,4 @@
-import type { Mode, Op } from "@/lib/types";
+import type { Op } from "@/lib/types";
 
 export type InternalQuestion = {
   left: number;
@@ -15,28 +15,16 @@ function pick<T>(items: T[]) {
   return items[rand(0, items.length - 1)]!;
 }
 
-export function makeQuestion(mode: Mode): InternalQuestion {
-  if (mode === "lightning") {
-    return Math.random() < 0.55 ? add(2, 28) : sub(6, 40, false);
-  }
-
-  if (mode === "mixed") {
-    const kind = pick(["+", "+", "-", "×", "×", "÷"] as const);
-    if (kind === "+") return add(8, 90);
-    if (kind === "-") return sub(12, 99, true);
-    if (kind === "×") return mul(2, 12, 2, 12);
-    return div(2, 12);
-  }
-
-  const kind = pick(["+", "-", "×", "×", "÷"] as const);
-  if (kind === "+") return add(80, 420);
-  if (kind === "-") return sub(120, 480, true);
-  if (kind === "×") return mul(11, 29, 3, 12);
-  return div(3, 19);
+export function makeQuestion(): InternalQuestion {
+  const kind = pick(["+", "+", "-", "×", "×", "÷"] as const);
+  if (kind === "+") return add(8, 90);
+  if (kind === "-") return sub(12, 99, true);
+  if (kind === "×") return mul(2, 12, 2, 12);
+  return div(2, 12);
 }
 
-export function makeQuestionBank(mode: Mode, count = 80): InternalQuestion[] {
-  return Array.from({ length: count }, () => makeQuestion(mode));
+export function makeQuestionBank(count = 80): InternalQuestion[] {
+  return Array.from({ length: count }, () => makeQuestion());
 }
 
 function add(min: number, max: number): InternalQuestion {
